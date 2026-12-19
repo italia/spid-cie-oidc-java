@@ -1,5 +1,6 @@
 package it.spid.cie.oidc.handler;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -9,11 +10,12 @@ import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TimeZone;
 
 import com.nimbusds.jose.jwk.KeyUse;
 import org.json.JSONArray;
@@ -216,6 +218,61 @@ public class TestRelyingPartyHandler {
 		assertFalse(catched);
 
 		doTestLoginLogout2(storage);
+	}
+
+	@Test
+	public void testAuthorizeURLIssuedAtOutsideUTC() throws Exception {
+		TimeZone defaultTimeZone = TimeZone.getDefault();
+
+		TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome"));
+
+		try {
+			JSONObject request = getAuthorizeRequest();
+
+			long now = Instant.now().getEpochSecond();
+
+			assertEquals(now, request.getLong("iat"), 60);
+		}
+		finally {
+			TimeZone.setDefault(defaultTimeZone);
+		}
+	}
+
+	private JSONObject getAuthorizeRequest() throws Exception {
+		wireMockServer.resetAll();
+
+		wireMockServer.stubFor(
+			WireMock.get(
+				"/oidc/op/" + OIDCConstants.OIDC_FEDERATION_WELLKNOWN_URL
+			).willReturn(
+				WireMock.ok(mockedSPIDProviderEntityConfiguration())
+			));
+
+		wireMockServer.stubFor(
+			WireMock.get(
+				"/" + OIDCConstants.OIDC_FEDERATION_WELLKNOWN_URL
+			).willReturn(
+				WireMock.ok(mockedTrustAnchorEntityConfiguration())
+			));
+
+		wireMockServer.stubFor(
+			WireMock.get(
+				WireMock.urlPathMatching("/fetch.*")
+			).withQueryParam(
+				"sub", WireMock.equalTo(SPID_PROVIDER)
+			).willReturn(
+				WireMock.ok(mockedSPIDProviderEntityStatement())
+			));
+
+		RelyingPartyHandler handler = new RelyingPartyHandler(
+			getOptions(), new MemoryStorage());
+
+		String url = handler.getAuthorizeURL(
+			SPID_PROVIDER, null, null, null, null, null);
+
+		JWSObject jws = JWSObject.parse(getURLParams(url).get("request"));
+
+		return new JSONObject(jws.getPayload().toString());
 	}
 
 	protected void doTestLoginLogout(MemoryStorage storage) {
@@ -434,11 +491,11 @@ public class TestRelyingPartyHandler {
 	}
 
 	private static long makeIssuedAt() {
-		return LocalDateTime.now().toEpochSecond(ZoneOffset.UTC);
+		return JWTHelper.getIssuedAt();
 	}
 
 	private static long makeExpiresOn() {
-		return LocalDateTime.now().toEpochSecond(ZoneOffset.UTC) + (60 * 30);
+		return JWTHelper.getExpiresOn();
 	}
 
 	private String mockedSPIDProviderEntityConfiguration() throws Exception {

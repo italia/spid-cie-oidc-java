@@ -10,7 +10,6 @@ import com.nimbusds.jose.jwk.RSAKey;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.*;
 
 import org.json.JSONArray;
@@ -177,7 +176,7 @@ public class RelyingPartyHandler {
 		String nonce = UUID.randomUUID().toString();
 		String state = UUID.randomUUID().toString();
 		String clientId = entityMetadata.getString("client_id");
-		long issuedAt = LocalDateTime.now().toEpochSecond(ZoneOffset.UTC);
+		long issuedAt = JWTHelper.getIssuedAt();
 		String[] aud = new String[] { tc.getSubject(), authzEndpoint };
 		JSONObject claims = getRequestedClaims(oidcProfile);
 		JSONObject pkce = PKCEHelper.getPKCE();
@@ -807,7 +806,7 @@ public class RelyingPartyHandler {
 
 		JSONObject metadataJson = new JSONObject(entity.getMetadata());
 
-		long iat = LocalDateTime.now().toEpochSecond(ZoneOffset.UTC);
+		long iat = JWTHelper.getIssuedAt();
 
 		JSONObject json = new JSONObject();
 
@@ -912,7 +911,7 @@ public class RelyingPartyHandler {
 
 		metadataJson.put(OIDCConstants.FEDERATION_ENTITY, fedJson);
 
-		long iat = LocalDateTime.now().toEpochSecond(ZoneOffset.UTC);
+		long iat = JWTHelper.getIssuedAt();
 
 		JSONObject json = new JSONObject();
 
