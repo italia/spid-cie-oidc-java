@@ -177,7 +177,8 @@ public class RelyingPartyHandler {
 		String state = UUID.randomUUID().toString();
 		String clientId = entityMetadata.getString("client_id");
 		long issuedAt = JWTHelper.getIssuedAt();
-		String[] aud = new String[] { tc.getSubject(), authzEndpoint };
+		long expiresOn = JWTHelper.getExpiresOn(AUTHN_REQUEST_EXPIRING_MINUTES);
+		String aud = providerMetadata.optString("issuer", tc.getSubject());
 		JSONObject claims = getRequestedClaims(oidcProfile);
 		JSONObject pkce = PKCEHelper.getPKCE();
 
@@ -193,7 +194,9 @@ public class RelyingPartyHandler {
 			.put("endpoint", authzEndpoint)
 			.put("acr_values", acr)
 			.put("iat", issuedAt)
-			.put("aud", JSONUtil.asJSONArray(aud))
+			.put("exp", expiresOn)
+			.put("aud", aud)
+			.put("ui_locales", AUTHN_REQUEST_UI_LOCALES)
 			.put("claims", claims)
 			.put("prompt", prompt)
 			.put("code_verifier", pkce.getString("code_verifier"))
@@ -967,6 +970,9 @@ public class RelyingPartyHandler {
 
 	private static final Logger logger = LoggerFactory.getLogger(
 		RelyingPartyHandler.class);
+
+	private static final int AUTHN_REQUEST_EXPIRING_MINUTES = 5;
+	private static final String AUTHN_REQUEST_UI_LOCALES = "it-IT";
 
 	private final RelyingPartyOptions options;
 	private final PersistenceAdapter persistence;

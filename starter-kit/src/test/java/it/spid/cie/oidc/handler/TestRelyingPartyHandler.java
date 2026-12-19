@@ -238,6 +238,15 @@ public class TestRelyingPartyHandler {
 		}
 	}
 
+	@Test
+	public void testAuthorizeURLRequestClaims() throws Exception {
+		JSONObject request = getAuthorizeRequest();
+
+		assertEquals(SPID_PROVIDER, request.get("aud"));
+		assertEquals("it-IT", request.get("ui_locales"));
+		assertEquals(5 * 60, request.getLong("exp") - request.getLong("iat"), 5);
+	}
+
 	private JSONObject getAuthorizeRequest() throws Exception {
 		wireMockServer.resetAll();
 
