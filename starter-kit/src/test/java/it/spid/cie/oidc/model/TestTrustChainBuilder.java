@@ -18,6 +18,7 @@ import com.github.tomakehurst.wiremock.client.WireMock;
 import com.nimbusds.jose.jwk.JWKSet;
 
 import it.spid.cie.oidc.config.OIDCConstants;
+import it.spid.cie.oidc.exception.OIDCException;
 import it.spid.cie.oidc.helper.JWTHelper;
 import it.spid.cie.oidc.model.extras.ExtTrustChainBuilder;
 import it.spid.cie.oidc.test.util.RPTestUtils;
@@ -145,6 +146,45 @@ public class TestTrustChainBuilder {
 	}
 
 	@Test
+	public void test_ApplyPolicySupersetOf() throws Exception {
+		ExtTrustChainBuilder tcb = new ExtTrustChainBuilder(
+			RPTestUtils.SPID_PROVIDER, OIDCConstants.OPENID_PROVIDER,
+			new JWTHelper(RPTestUtils.getOptions()));
+
+		JSONObject policy = new JSONObject().put(
+			"scopes_supported", new JSONObject().put(
+				"superset_of", JSONUtil.asJSONArray("openid", "profile")));
+
+		// All the required values are there: the metadata doesn't change
+
+		JSONObject metadata = new JSONObject().put(
+			"scopes_supported",
+			JSONUtil.asJSONArray("openid", "offline_access", "profile"));
+
+		JSONObject res = tcb.tastableApplyPolicy(metadata, policy);
+
+		assertEquals(
+			"[\"openid\",\"offline_access\",\"profile\"]",
+			res.getJSONArray("scopes_supported").toString());
+
+		// A required value is missing
+
+		metadata = new JSONObject().put(
+			"scopes_supported", JSONUtil.asJSONArray("openid", "offline_access"));
+
+		boolean catched = false;
+
+		try {
+			tcb.tastableApplyPolicy(metadata, policy);
+		}
+		catch (OIDCException e) {
+			catched = true;
+		}
+
+		assertTrue(catched);
+	}
+
+	@Test
 	public void test_ApplyPolicy() {
 		ExtTrustChainBuilder tcb = null;
 
@@ -245,7 +285,7 @@ public class TestTrustChainBuilder {
 				.put("test1d", new JSONObject().put(
 					"add", JSONUtil.asJSONArray("2", "3")))
 				.put("test2", new JSONObject().put(
-					"superset_of", JSONUtil.asJSONArray("3", "4", "5")))
+					"superset_of", JSONUtil.asJSONArray("2", "3")))
 				.put("test3", new JSONObject().put(
 					"subset_of", JSONUtil.asJSONArray("3", "4", "5")));
 
@@ -269,7 +309,7 @@ public class TestTrustChainBuilder {
 			JSONObject policy = new JSONObject()
 				.put("test1", new JSONObject().put("add", "2"))
 				.put("test2", new JSONObject().put(
-					"superset_of", JSONUtil.asJSONArray("1", "2")));
+					"superset_of", JSONUtil.asJSONArray("3", "4")));
 
 			res = tcb.tastableApplyPolicy(metadata, policy);
 		}
@@ -307,7 +347,7 @@ public class TestTrustChainBuilder {
 				.put("test2", "1");
 
 			JSONObject policy = new JSONObject()
-				.put("test1", new JSONObject().put("superset_of", "2"))
+				.put("test1", new JSONObject().put("superset_of", "1"))
 				.put("test2", new JSONObject().put("subset_of", "1"));
 
 			res = tcb.tastableApplyPolicy(metadata, policy);
