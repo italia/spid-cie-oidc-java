@@ -94,6 +94,7 @@ public class EntityConfiguration {
 		this.sub = payload.getString("sub");
 		this.iss = payload.getString("iss");
 		this.exp = payload.getLong("exp");
+		this.iat = payload.optLong("iat");
 
 		extractJwks();
 	}
