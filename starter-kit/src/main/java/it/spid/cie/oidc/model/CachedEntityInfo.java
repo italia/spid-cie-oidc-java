@@ -1,6 +1,7 @@
 package it.spid.cie.oidc.model;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 /**
  * This model represent a "Fetched Entity Statement": a set of information (metadata)
@@ -58,7 +59,7 @@ public class CachedEntityInfo extends BaseModel {
 
 	public boolean isExpired() {
 		if (exp != null) {
-			return exp.isBefore(LocalDateTime.now());
+			return exp.isBefore(LocalDateTime.now(ZoneOffset.UTC));
 		}
 
 		return true;

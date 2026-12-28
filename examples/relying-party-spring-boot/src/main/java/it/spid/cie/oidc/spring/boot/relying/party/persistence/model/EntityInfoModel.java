@@ -1,6 +1,7 @@
 package it.spid.cie.oidc.spring.boot.relying.party.persistence.model;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
@@ -76,7 +77,7 @@ public class EntityInfoModel {
 	}
 
 	public boolean isExpired() {
-		return exp.isBefore(LocalDateTime.now());
+		return exp.isBefore(LocalDateTime.now(ZoneOffset.UTC));
 	}
 
 	public void setId(long id) {
