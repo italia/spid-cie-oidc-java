@@ -521,7 +521,7 @@ public class TrustChainBuilder {
         for (EntityConfiguration ec : this.trustPath) {
             if (this.exp == 0) {
                 this.exp = ec.getExp();
-            } else if (ec.getExp() > this.exp) {
+            } else if (ec.getExp() < this.exp) {
                 this.exp = ec.getExp();
             }
         }

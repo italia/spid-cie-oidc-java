@@ -6,6 +6,9 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -142,6 +145,16 @@ public class TestTrustChainBuilder {
 		}
 
 		assertFalse(catched);
+	}
+
+	@Test
+	public void test_expiresWithTheFirstStatement() throws Exception {
+		long now = Instant.now().getEpochSecond();
+		long soon = now + 600;
+		long later = now + 1800;
+
+		assertEquals(toUTC(soon), buildChain(soon, later).getExpiresOn());
+		assertEquals(toUTC(soon), buildChain(later, soon).getExpiresOn());
 	}
 
 	@Test
@@ -587,6 +600,72 @@ public class TestTrustChainBuilder {
 		}
 
 		assertTrue(catched);
+	}
+
+	private static LocalDateTime toUTC(long epochSecond) {
+		return LocalDateTime.ofEpochSecond(epochSecond, 0, ZoneOffset.UTC);
+	}
+
+	private static TrustChainBuilder buildChain(long providerExp, long trustAnchorExp)
+		throws Exception {
+
+		wireMockServer.resetAll();
+
+		// Provider Entity Configuration
+
+		wireMockServer.stubFor(
+			WireMock.get(
+				"/oidc/op/" + OIDCConstants.OIDC_FEDERATION_WELLKNOWN_URL
+			).willReturn(
+				WireMock.ok(
+					withExp(
+						RPTestUtils.mockedSPIDProviderEntityConfiguration(), providerExp,
+						RPTestUtils.mockedSPIDProviderPrivateJWKS()))
+			));
+
+		// TrustAnchor Entity Configuration
+
+		wireMockServer.stubFor(
+			WireMock.get(
+				"/" + OIDCConstants.OIDC_FEDERATION_WELLKNOWN_URL
+			).willReturn(
+				WireMock.ok(
+					withExp(
+						RPTestUtils.mockedTrustAnchorEntityConfiguration(),
+						trustAnchorExp, RPTestUtils.mockedTrustAnchorPrivateJWKS()))
+			));
+
+		// TrustAnchor fetch Provider
+
+		wireMockServer.stubFor(
+			WireMock.get(
+				WireMock.urlPathMatching("/fetch.*")
+			).withQueryParam(
+				"sub", WireMock.equalTo(RPTestUtils.SPID_PROVIDER)
+			).willReturn(
+				WireMock.ok(
+					withExp(
+						RPTestUtils.mockedSPIDProviderEntityStatement(), trustAnchorExp,
+						RPTestUtils.mockedTrustAnchorPrivateJWKS()))
+			));
+
+		JWTHelper jwtHelper = new JWTHelper(RPTestUtils.getOptions());
+
+		TrustChainBuilder tcb = new TrustChainBuilder(
+			RPTestUtils.SPID_PROVIDER, OIDCConstants.OPENID_PROVIDER, jwtHelper);
+
+		tcb.setTrustAnchor(RPTestUtils.TRUST_ANCHOR);
+		tcb.start();
+
+		return tcb;
+	}
+
+	private static String withExp(String jwt, long exp, JSONObject jwks)
+		throws Exception {
+
+		JSONObject payload = JWTHelper.fastParse(jwt).getJSONObject("payload");
+
+		return RPTestUtils.createJWS(payload.put("exp", exp), jwks);
 	}
 
 	private String mockedSPIDProviderEntityStatement2() throws Exception {
