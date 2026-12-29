@@ -22,7 +22,7 @@ Public issues, pull requests, and discussions stay closed for a suspected vulner
 Preferred channels, in order:
 
 1. **GitHub Private Vulnerability Reporting** on [italia/spid-cie-oidc-java](https://github.com/italia/spid-cie-oidc-java/security/advisories/new), when the repository offers the **Report a vulnerability** button.
-2. **Email** to `demarcog83@gmail.com` if private reporting is unavailable or you cannot use GitHub.
+2. **Email** to `team-developers@teamdigitale.governo.it` if private reporting is unavailable or you cannot use GitHub.
 
 Include as much of the following as you can:
 
