@@ -1,6 +1,7 @@
 package it.spid.cie.oidc.model;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 import org.json.JSONObject;
 
@@ -100,7 +101,7 @@ public class TrustChain extends BaseModel {
 
 	public boolean isExpired() {
 		if (exp != null) {
-			return exp.isBefore(LocalDateTime.now());
+			return exp.isBefore(LocalDateTime.now(ZoneOffset.UTC));
 		}
 
 		return true;

@@ -186,7 +186,7 @@ public class TestRelyingPartyHandler {
 		try {
 			TrustChain taChain = storage.fetchTrustChain(SPID_PROVIDER, TRUST_ANCHOR);
 
-			taChain.setExpiresOn(LocalDateTime.now());
+			taChain.setExpiresOn(LocalDateTime.now(ZoneOffset.UTC));
 
 			storage.storeTrustChain(taChain);
 		}

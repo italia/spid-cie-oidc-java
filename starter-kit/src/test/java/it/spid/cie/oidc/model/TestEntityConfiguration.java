@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.IOException;
+import java.time.ZoneOffset;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -118,6 +119,18 @@ public class TestEntityConfiguration {
 		assertFalse(catched);
 		assertNotNull(ec2);
 		assertEquals(ec.getExp(), ec2.getExp());
+	}
+
+	@Test
+	public void test_issuedAt() throws Exception {
+		JWTHelper jwtHelper = new JWTHelper(RPTestUtils.getOptions());
+
+		EntityConfiguration ec = new EntityConfiguration(
+			RPTestUtils.mockedSPIDProviderEntityStatement(), jwtHelper);
+
+		long iat = new JSONObject(ec.getPayload()).getLong("iat");
+
+		assertEquals(iat, ec.getIssuedAt().toEpochSecond(ZoneOffset.UTC));
 	}
 
 	@Test

@@ -5,6 +5,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.TimeZone;
 
 import org.json.JSONObject;
 import org.junit.Test;
@@ -35,7 +37,7 @@ public class TestTrustChain {
 		model.isActive();
 		model.isExpired();
 
-		LocalDateTime now = LocalDateTime.now();
+		LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
 
 		model.setStorageId("0");
 		model.setCreateDate(now);
@@ -69,6 +71,29 @@ public class TestTrustChain {
 		model.setMetadata("invalid-json");
 
 		assertTrue(model.getMetadataAsJSON().isEmpty());
+	}
+
+	@Test
+	public void testIsExpiredInOtherTimeZones() {
+		TimeZone defaultZone = TimeZone.getDefault();
+
+		try {
+			for (String zone : new String[] {"GMT+2", "UTC", "GMT-2"}) {
+				TimeZone.setDefault(TimeZone.getTimeZone(zone));
+
+				// Expirations are built from epoch seconds as UTC
+
+				LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+
+				assertFalse(
+					zone, new TrustChain().setExpiresOn(now.plusMinutes(5)).isExpired());
+				assertTrue(
+					zone, new TrustChain().setExpiresOn(now.minusMinutes(5)).isExpired());
+			}
+		}
+		finally {
+			TimeZone.setDefault(defaultZone);
+		}
 	}
 
 }
