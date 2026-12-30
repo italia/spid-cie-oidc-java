@@ -10,7 +10,6 @@ import com.nimbusds.jose.jwk.RSAKey;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.*;
 
 import org.json.JSONArray;
@@ -177,8 +176,9 @@ public class RelyingPartyHandler {
 		String nonce = UUID.randomUUID().toString();
 		String state = UUID.randomUUID().toString();
 		String clientId = entityMetadata.getString("client_id");
-		long issuedAt = LocalDateTime.now().toEpochSecond(ZoneOffset.UTC);
-		String[] aud = new String[] { tc.getSubject(), authzEndpoint };
+		long issuedAt = JWTHelper.getIssuedAt();
+		long expiresOn = JWTHelper.getExpiresOn(AUTHN_REQUEST_EXPIRING_MINUTES);
+		String aud = providerMetadata.optString("issuer", tc.getSubject());
 		JSONObject claims = getRequestedClaims(oidcProfile);
 		JSONObject pkce = PKCEHelper.getPKCE();
 
@@ -194,7 +194,9 @@ public class RelyingPartyHandler {
 			.put("endpoint", authzEndpoint)
 			.put("acr_values", acr)
 			.put("iat", issuedAt)
-			.put("aud", JSONUtil.asJSONArray(aud))
+			.put("exp", expiresOn)
+			.put("aud", aud)
+			.put("ui_locales", AUTHN_REQUEST_UI_LOCALES)
 			.put("claims", claims)
 			.put("prompt", prompt)
 			.put("code_verifier", pkce.getString("code_verifier"))
@@ -807,7 +809,7 @@ public class RelyingPartyHandler {
 
 		JSONObject metadataJson = new JSONObject(entity.getMetadata());
 
-		long iat = LocalDateTime.now().toEpochSecond(ZoneOffset.UTC);
+		long iat = JWTHelper.getIssuedAt();
 
 		JSONObject json = new JSONObject();
 
@@ -912,7 +914,7 @@ public class RelyingPartyHandler {
 
 		metadataJson.put(OIDCConstants.FEDERATION_ENTITY, fedJson);
 
-		long iat = LocalDateTime.now().toEpochSecond(ZoneOffset.UTC);
+		long iat = JWTHelper.getIssuedAt();
 
 		JSONObject json = new JSONObject();
 
@@ -968,6 +970,9 @@ public class RelyingPartyHandler {
 
 	private static final Logger logger = LoggerFactory.getLogger(
 		RelyingPartyHandler.class);
+
+	private static final int AUTHN_REQUEST_EXPIRING_MINUTES = 5;
+	private static final String AUTHN_REQUEST_UI_LOCALES = "it-IT";
 
 	private final RelyingPartyOptions options;
 	private final PersistenceAdapter persistence;
