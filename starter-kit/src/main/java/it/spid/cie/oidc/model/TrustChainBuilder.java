@@ -367,8 +367,6 @@ public class TrustChainBuilder {
                         p.get("superset_of"), metadata.get(key));
 
                 if (!ar.isEmpty()) {
-                    metadata.put(key, ar);
-                } else {
                     throw new TrustChainBuilderException(
                             String.format(
                                     "%s: %s not superset of %s", key, metadata.get(key),
